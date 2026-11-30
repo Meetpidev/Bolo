@@ -1,5 +1,11 @@
 # Bolo — Voice-First Oral Tutor & Curriculum Admin
 
+## Live Site
+
+- Student app: https://stunning-starship-52fa4a.netlify.app/
+- Admin login: https://stunning-starship-52fa4a.netlify.app/admin/login
+- Admin credentials are configured privately with the `ADMIN_EMAIL` and `ADMIN_PASSWORD` environment variables; they are not published here.
+
 Bolo is a full-stack voice-first oral tutor built for first-generation learners in India (Class 8–10 students, NIOS open-school learners, and job-exam candidates) speaking **Hindi**, **Gujarati**, **Marathi**, or **English**. Learners answer questions aloud using **Wispr Flow** dictation; **Google Gemini** evaluates conceptual meaning (ignoring spelling, grammar, and accent quirks) and speaks back warm hints or praise. Teachers and coordinators manage the entire curriculum (`Standard → Subject → Chapter → Question`) from the built-in Admin Panel without touching code.
 
 ---

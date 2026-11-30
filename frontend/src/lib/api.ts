@@ -41,16 +41,21 @@ export async function apiRequest<T>(
 
   const text = await res.text();
   let parsed: Record<string, unknown> = {};
+  let invalidJson = false;
   if (text) {
     try {
       parsed = JSON.parse(text) as Record<string, unknown>;
     } catch {
-      parsed = { error: text };
+      invalidJson = true;
     }
   }
 
   if (!res.ok) {
     throw new ApiError(res.status, String(parsed.error || `Request failed (${res.status})`), parsed);
+  }
+
+  if (invalidJson) {
+    throw new ApiError(res.status, 'The API returned a non-JSON response. Check that the backend route is deployed.');
   }
 
   return parsed as unknown as T;

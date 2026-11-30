@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Mic, Volume2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
@@ -15,6 +15,8 @@ export function ForgotPinPage() {
   const { language, setStudentSession } = useAuth();
 
   const [standards, setStandards] = useState<StandardItem[]>([]);
+  const [standardsLoading, setStandardsLoading] = useState(true);
+  const [standardsError, setStandardsError] = useState('');
   const [name, setName] = useState('');
   const [standardId, setStandardId] = useState('');
   const [step, setStep] = useState<1 | 2>(1);
@@ -22,14 +24,27 @@ export function ForgotPinPage() {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    apiRequest<{ standards: StandardItem[] }>('/api/standards')
-      .then((res) => {
-        setStandards(res.standards);
-        if (res.standards[0]) setStandardId(res.standards[0].id);
-      })
-      .catch(() => setStandards([]));
+  const loadStandards = useCallback(async () => {
+    setStandardsLoading(true);
+    setStandardsError('');
+    try {
+      const res = await apiRequest<{ standards: StandardItem[] }>('/api/standards');
+      setStandards(res.standards);
+      if (res.standards[0]) setStandardId((current) => current || res.standards[0].id);
+      else setStandardsError('No classes are available. Publish classes in the admin panel and try again.');
+    } catch {
+      setStandards([]);
+      setStandardsError(
+        'Could not load classes. Check that the Netlify API function is deployed and DATABASE_URL and JWT_SECRET are configured.'
+      );
+    } finally {
+      setStandardsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadStandards();
+  }, [loadStandards]);
 
   useEffect(() => {
     speakText(t(language, step === 1 ? 'forgotSpeak' : 'forgotStep2Speak'), language);
@@ -122,6 +137,19 @@ export function ForgotPinPage() {
                     );
                   })}
                 </div>
+                {standardsLoading && (
+                  <p role="status" className="text-sm font-bold text-[#17181a]/70">
+                    Loading classes…
+                  </p>
+                )}
+                {standardsError && (
+                  <div role="alert" className="space-y-2 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-900">
+                    <p>{standardsError}</p>
+                    <button type="button" onClick={() => void loadStandards()} className="underline underline-offset-2">
+                      Retry
+                    </button>
+                  </div>
+                )}
               </div>
 
               <Button

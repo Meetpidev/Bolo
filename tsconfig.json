@@ -19,6 +19,6 @@
     "allowImportingTsExtensions": true,
     "noEmit": true
   },
-  "include": ["frontend/src", "backend/src", "backend/prisma", "server.ts"],
+  "include": ["frontend/src", "backend/src", "backend/prisma", "netlify/functions", "server.ts"],
   "exclude": ["dist", "node_modules"]
 }

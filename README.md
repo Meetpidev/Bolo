@@ -27,6 +27,21 @@ npm run dev
 
 Open `http://localhost:3000` for the Student App and `http://localhost:3000/admin/login` for the Admin Panel.
 
+## Deploying to Netlify
+
+The root `netlify.toml` deploys the Vite frontend, routes `/api/*` to `netlify/functions/api.ts`, and provides SPA fallback for links such as `/signup` and `/admin/login`.
+
+In the Netlify site dashboard, add these environment variables for Functions, then redeploy:
+
+- `DATABASE_URL`: the Neon PostgreSQL runtime connection string.
+- `JWT_SECRET`: a long, unique random secret.
+- `GEMINI_API_KEY`: optional; enables AI features.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD`: optional; create the initial super-admin on startup.
+
+The function intentionally returns a configuration error if `DATABASE_URL` or `JWT_SECRET` is missing. Do not copy credentials from a local `.env` file into chat; configure newly rotated credentials directly in Netlify. Run database setup from the repository root with `npx prisma db push --schema=backend/prisma/schema.prisma`; the API seeds default content when it starts.
+
+Netlify Functions are stateless and have execution limits. The admin lesson-generation jobs use in-memory job state, so long-running lesson generation is not reliable in this serverless deployment; use a persistent Node.js backend for that workflow.
+
 ### Option B: Separate `/backend` and `/frontend` folders
 
 **1. Backend (port 4000):**

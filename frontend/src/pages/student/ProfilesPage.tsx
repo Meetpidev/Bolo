@@ -17,6 +17,8 @@ export function ProfilesPage() {
   const [profiles, setProfiles] = useState<StudentProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [guestLoading, setGuestLoading] = useState(false);
+  const [profilesError, setProfilesError] = useState('');
+  const [guestError, setGuestError] = useState('');
 
   useEffect(() => {
     speakText(t(language, 'whoIsLearningSpeak'), language);
@@ -28,10 +30,18 @@ export function ProfilesPage() {
     setLoading(true);
     apiRequest<{ profiles: StudentProfile[] }>(`/api/auth/profiles?deviceId=${encodeURIComponent(getDeviceId())}`)
       .then((res) => {
-        if (active) setProfiles(res.profiles);
+        if (active) {
+          setProfiles(res.profiles);
+          setProfilesError('');
+        }
       })
       .catch(() => {
-        if (active) setProfiles([]);
+        if (active) {
+          setProfiles([]);
+          setProfilesError(
+            'Could not load profiles. Check that the Netlify API function is deployed and DATABASE_URL and JWT_SECRET are configured.'
+          );
+        }
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -43,6 +53,7 @@ export function ProfilesPage() {
 
   const handleGuest = async () => {
     setGuestLoading(true);
+    setGuestError('');
     try {
       const res = await apiRequest<{ token: string; profile: StudentProfile }>('/api/auth/guest', {
         method: 'POST',
@@ -51,6 +62,10 @@ export function ProfilesPage() {
       setStudentSession(res.token, res.profile);
       navigate('/home');
     } catch {
+      setGuestError(
+        'Could not start guest mode. Check that the Netlify API function is deployed and DATABASE_URL and JWT_SECRET are configured.'
+      );
+    } finally {
       setGuestLoading(false);
     }
   };
@@ -83,6 +98,11 @@ export function ProfilesPage() {
         </div>
 
         {/* Profile Grid */}
+        {profilesError && (
+          <div role="alert" className="rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-900">
+            {profilesError}
+          </div>
+        )}
         {loading ? (
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             {[1, 2, 3].map((i) => (
@@ -131,6 +151,11 @@ export function ProfilesPage() {
         )}
 
         {/* Try as Guest */}
+        {guestError && (
+          <p role="alert" className="text-sm font-bold text-rose-900">
+            {guestError}
+          </p>
+        )}
         <Card surface="white" padding="md" className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-12 h-12 rounded-full border-[1.5px] border-[#17181a] bg-[#e0e9ff] flex items-center justify-center text-[#0b3fd9] shrink-0">

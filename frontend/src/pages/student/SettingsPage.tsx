@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, GraduationCap, LogOut, Users, Volume2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.tsx';
@@ -27,6 +27,8 @@ export function SettingsPage() {
   const { toast } = useToast();
 
   const [standards, setStandards] = useState<StandardItem[]>([]);
+  const [standardsLoading, setStandardsLoading] = useState(true);
+  const [standardsError, setStandardsError] = useState('');
   const [selectedStdId, setSelectedStdId] = useState(student?.standardId ?? '');
   const [pinModalOpen, setPinModalOpen] = useState(false);
   const [pin, setPin] = useState('');
@@ -35,11 +37,26 @@ export function SettingsPage() {
   const [manualAudio, setManualAudio] = useState(() => getLearnManualMode());
   const [guVoice, setGuVoice] = useState<GujaratiVoiceChoice>(() => getGujaratiVoicePref());
 
-  useEffect(() => {
-    apiRequest<{ standards: StandardItem[] }>('/api/standards')
-      .then((res) => setStandards(res.standards))
-      .catch(() => setStandards([]));
+  const loadStandards = useCallback(async () => {
+    setStandardsLoading(true);
+    setStandardsError('');
+    try {
+      const res = await apiRequest<{ standards: StandardItem[] }>('/api/standards');
+      setStandards(res.standards);
+      if (res.standards.length === 0) setStandardsError('No classes are available. Publish classes in the admin panel and try again.');
+    } catch {
+      setStandards([]);
+      setStandardsError(
+        'Could not load classes. Check that the Netlify API function is deployed and DATABASE_URL and JWT_SECRET are configured.'
+      );
+    } finally {
+      setStandardsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadStandards();
+  }, [loadStandards]);
 
   useEffect(() => {
     if (!student) return;
@@ -189,6 +206,19 @@ export function SettingsPage() {
               );
             })}
           </div>
+          {standardsLoading && (
+            <p role="status" className="text-sm font-bold text-[#17181a]/70">
+              Loading classes…
+            </p>
+          )}
+          {standardsError && (
+            <div role="alert" className="space-y-2 rounded-xl bg-rose-50 p-3 text-sm font-bold text-rose-900">
+              <p>{standardsError}</p>
+              <button type="button" onClick={() => void loadStandards()} className="underline underline-offset-2">
+                Retry
+              </button>
+            </div>
+          )}
 
           <Button
             variant="brand"

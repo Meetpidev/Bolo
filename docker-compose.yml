@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bolo-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: bolo
+      POSTGRES_USER: bolo
+      POSTGRES_PASSWORD: bolo_password
+    volumes:
+      - bolo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bolo -d bolo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  bolo:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: bolo-app
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      DATABASE_URL: postgresql://bolo:bolo_password@postgres:5432/bolo
+      DIRECT_URL: postgresql://bolo:bolo_password@postgres:5432/bolo
+      JWT_SECRET: ${JWT_SECRET:-change-this-jwt-secret}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_LONG_MODEL: ${GEMINI_LONG_MODEL:-gemini-2.5-flash}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:3000}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@bolo.edu}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-this-password}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  bolo_postgres_data:

@@ -1,0 +1,6 @@
+{
+  "name": "Bolo",
+  "description": "Voice-first oral science tutor for first-generation learners in India speaking Gujarati, Hindi, and Marathi.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

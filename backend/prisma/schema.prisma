@@ -1,0 +1,362 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum AdminRole {
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum LessonStatus {
+  DRAFT
+  IN_REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ReadingLevel {
+  VERY_SIMPLE
+  SIMPLE
+}
+
+enum LessonCardKind {
+  INTRO
+  CONCEPT
+  EXAMPLE
+  SUMMARY
+}
+
+enum CardEventType {
+  VIEWED
+  REPLAYED
+  SIMPLER
+  EXAMPLE
+  WORD_LOOKUP
+  DOUBT
+  CHECK_PASSED
+  CHECK_FAILED
+}
+
+model Admin {
+  id            String         @id @default(cuid())
+  email         String         @unique
+  name          String
+  passwordHash  String
+  role          AdminRole      @default(ADMIN)
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  lessonSources LessonSource[]
+}
+
+model Standard {
+  id          String    @id @default(cuid())
+  order       Int       @default(0)
+  key         String    @unique
+  nameEn      String
+  nameHi      String
+  nameGu      String
+  nameMr      String
+  isPublished Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  subjects    Subject[]
+  profiles    Profile[]
+
+  @@index([order])
+}
+
+model Subject {
+  id          String    @id @default(cuid())
+  standardId  String
+  standard    Standard  @relation(fields: [standardId], references: [id], onDelete: Cascade)
+  order       Int       @default(0)
+  nameEn      String
+  nameHi      String
+  nameGu      String
+  nameMr      String
+  icon        String    @default("BookOpen")
+  color       String    @default("blue")
+  isPublished Boolean   @default(true)
+  chapters    Chapter[]
+
+  @@index([standardId, order])
+}
+
+model Chapter {
+  id            String         @id @default(cuid())
+  subjectId     String
+  subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  order         Int            @default(0)
+  nameEn        String
+  nameHi        String
+  nameGu        String
+  nameMr        String
+  descriptionEn String?
+  isPublished   Boolean        @default(true)
+  requireLesson Boolean        @default(false)
+  questions     Question[]
+  sessions      QuizSession[]
+  lessonSources LessonSource[]
+  lessons       Lesson[]
+
+  @@index([subjectId, order])
+}
+
+model Question {
+  id            String      @id @default(cuid())
+  chapterId     String
+  chapter       Chapter     @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  order         Int         @default(0)
+  topic         String
+  textEn        String
+  textHi        String
+  textGu        String
+  textMr        String
+  modelAnswerEn String
+  modelAnswerHi String
+  modelAnswerGu String
+  modelAnswerMr String
+  keyIdeas      String
+  difficulty    Difficulty  @default(EASY)
+  isPublished   Boolean     @default(true)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  answers       Answer[]
+  topicStats    TopicStat[]
+
+  @@index([chapterId, order])
+}
+
+model Profile {
+  id               String           @id @default(cuid())
+  deviceId         String
+  name             String
+  avatar           String           @default("sprout")
+  standardId       String
+  standard         Standard         @relation(fields: [standardId], references: [id])
+  language         String           @default("hi")
+  pinHash          String
+  failedAttempts   Int              @default(0)
+  lockedUntil      DateTime?
+  isGuest          Boolean          @default(false)
+  streak           Int              @default(0)
+  lastPracticeDate String?
+  createdAt        DateTime         @default(now())
+  sessions         QuizSession[]
+  topicStats       TopicStat[]
+  lessonProgress   LessonProgress[]
+  cardEvents       CardEvent[]
+  doubtLogs        DoubtLog[]
+
+  @@index([deviceId])
+  @@index([standardId])
+}
+
+model QuizSession {
+  id          String    @id @default(cuid())
+  profileId   String
+  profile     Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  chapterId   String
+  chapter     Chapter   @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  questionIds String[]
+  total       Int
+  score       Int       @default(0)
+  parentNote  String?
+  startedAt   DateTime  @default(now())
+  finishedAt  DateTime?
+  answers     Answer[]
+
+  @@index([profileId, startedAt])
+  @@index([chapterId])
+}
+
+model Answer {
+  id            String      @id @default(cuid())
+  sessionId     String
+  session       QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  questionId    String
+  question      Question    @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  attempt       Int
+  transcript    String
+  verdict       String
+  misconception String      @default("")
+  feedback      String      @default("")
+  hint          String      @default("")
+  createdAt     DateTime    @default(now())
+
+  @@index([sessionId])
+  @@index([questionId])
+}
+
+model TopicStat {
+  id         String   @id @default(cuid())
+  profileId  String
+  profile    Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  questionId String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  wrongCount Int      @default(0)
+  weak       Boolean  @default(false)
+  updatedAt  DateTime @updatedAt
+
+  @@unique([profileId, questionId])
+  @@index([profileId, weak])
+}
+
+model LessonSource {
+  id                String   @id @default(cuid())
+  chapterId         String
+  chapter           Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  title             String
+  rawText           String
+  sourceLanguage    String   @default("en")
+  teacherNotes      String?
+  uploadedByAdminId String?
+  uploadedByAdmin   Admin?   @relation(fields: [uploadedByAdminId], references: [id], onDelete: SetNull)
+  createdAt         DateTime @default(now())
+  lessons           Lesson[]
+
+  @@index([chapterId, createdAt])
+}
+
+model Lesson {
+  id                     String           @id @default(cuid())
+  chapterId              String
+  chapter                Chapter          @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  sourceId               String?
+  source                 LessonSource?    @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  version                Int              @default(1)
+  status                 LessonStatus     @default(DRAFT)
+  readingLevel           ReadingLevel     @default(VERY_SIMPLE)
+  checkEveryCards        Int              @default(1)
+  readabilityAvgWords    Float?
+  readabilityLongWordPct Float?
+  createdByAdminId       String?
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+  publishedAt            DateTime?
+  cards                  LessonCard[]
+  glossary               GlossaryTerm[]
+  progress               LessonProgress[]
+  events                 CardEvent[]
+  doubts                 DoubtLog[]
+
+  @@index([chapterId, status])
+  @@index([chapterId, version])
+}
+
+model LessonCard {
+  id                 String         @id @default(cuid())
+  lessonId           String
+  lesson             Lesson         @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  order              Int            @default(0)
+  kind               LessonCardKind @default(CONCEPT)
+  titleEn            String
+  titleHi            String         @default("")
+  titleGu            String         @default("")
+  titleMr            String         @default("")
+  bodyEn             String
+  bodyHi             String         @default("")
+  bodyGu             String         @default("")
+  bodyMr             String         @default("")
+  simplerEn          String         @default("")
+  simplerHi          String         @default("")
+  simplerGu          String         @default("")
+  simplerMr          String         @default("")
+  exampleEn          String         @default("")
+  exampleHi          String         @default("")
+  exampleGu          String         @default("")
+  exampleMr          String         @default("")
+  emoji              String         @default("🌱")
+  checkQuestionEn    String         @default("")
+  checkQuestionHi    String         @default("")
+  checkQuestionGu    String         @default("")
+  checkQuestionMr    String         @default("")
+  checkKeyIdeas      String         @default("")
+  checkModelAnswerEn String         @default("")
+  checkModelAnswerHi String         @default("")
+  checkModelAnswerGu String         @default("")
+  checkModelAnswerMr String         @default("")
+  sourceExcerpt      String         @default("")
+  warningsJson       String         @default("[]")
+  generationFailed   Boolean        @default(false)
+  events             CardEvent[]
+  doubts             DoubtLog[]
+
+  @@index([lessonId, order])
+}
+
+model GlossaryTerm {
+  id        String @id @default(cuid())
+  lessonId  String
+  lesson    Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  term      String
+  meaningEn String
+  meaningHi String @default("")
+  meaningGu String @default("")
+  meaningMr String @default("")
+  exampleEn String @default("")
+  exampleHi String @default("")
+  exampleGu String @default("")
+  exampleMr String @default("")
+
+  @@index([lessonId])
+}
+
+model LessonProgress {
+  id               String    @id @default(cuid())
+  profileId        String
+  profile          Profile   @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  lessonId         String
+  lesson           Lesson    @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  currentCardOrder Int       @default(0)
+  completedAt      DateTime?
+  cardsUnderstood  Int       @default(0)
+  startedAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([profileId, lessonId])
+  @@index([profileId, updatedAt])
+}
+
+model CardEvent {
+  id        String        @id @default(cuid())
+  profileId String
+  profile   Profile       @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  cardId    String
+  card      LessonCard    @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  type      CardEventType
+  createdAt DateTime      @default(now())
+
+  @@index([lessonId, cardId, type])
+  @@index([profileId, lessonId])
+}
+
+model DoubtLog {
+  id        String      @id @default(cuid())
+  profileId String
+  profile   Profile     @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson      @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  cardId    String?
+  card      LessonCard? @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  question  String
+  answer    String
+  inLesson  Boolean     @default(true)
+  createdAt DateTime    @default(now())
+
+  @@index([lessonId, createdAt])
+  @@index([profileId])
+}

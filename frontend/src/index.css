@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --bolo-paper: #fbf8ef;
+    --bolo-cream: #fffde8;
+    --bolo-ink: #17181a;
+    --bolo-blue: #0b3fd9;
+    --bolo-mist: #e0e9ff;
+  }
+
+  html,
+  body {
+    background-color: #fbf8ef;
+    color: #17181a;
+    font-family: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Gujarati", system-ui, -apple-system, sans-serif;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Soft radial blue-mist top atmosphere matching the Wispr Flow editorial feel */
+.bolo-mist-bg {
+  background-color: #fbf8ef;
+  background-image: radial-gradient(
+    ellipse 85% 420px at 50% -80px,
+    rgba(224, 233, 255, 0.95) 0%,
+    rgba(224, 233, 255, 0.35) 55%,
+    rgba(251, 248, 239, 0) 100%
+  );
+  background-repeat: no-repeat;
+}
+
+@keyframes mic-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(11, 63, 217, 0.35);
+  }
+  50% {
+    transform: scale(1.04);
+    box-shadow: 0 0 0 14px rgba(11, 63, 217, 0);
+  }
+}
+
+.bolo-mic-pulse {
+  animation: mic-breathe 2s ease-in-out infinite;
+}
+
+@keyframes bolo-star-pop {
+  0% {
+    transform: scale(0.4) rotate(-18deg);
+    opacity: 0;
+  }
+  45% {
+    transform: scale(1.22) rotate(8deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+.bolo-star-burst {
+  animation: bolo-star-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes bolo-confetti-fall {
+  0% {
+    transform: translateY(-20px) rotate(0deg);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(220px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+.bolo-confetti-piece {
+  position: absolute;
+  top: -12px;
+  width: 10px;
+  height: 16px;
+  border-radius: 3px;
+  border: 1px solid #17181a;
+  animation: bolo-confetti-fall 2.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bolo-mic-pulse,
+  .bolo-star-burst,
+  .bolo-confetti-piece {
+    animation: none;
+  }
+}

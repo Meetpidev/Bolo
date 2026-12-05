@@ -15,9 +15,7 @@ interface SubjectForm {
   standardId: string;
   order: number;
   nameEn: string;
-  nameHi: string;
   nameGu: string;
-  nameMr: string;
   icon: string;
   color: string;
   isPublished: boolean;
@@ -47,9 +45,7 @@ export function AdminSubjectsPage() {
     standardId: '',
     order: 1,
     nameEn: '',
-    nameHi: '',
     nameGu: '',
-    nameMr: '',
     icon: 'BookOpen',
     color: 'blue',
     isPublished: true,
@@ -95,9 +91,7 @@ export function AdminSubjectsPage() {
       standardId: filterStdId || standards[0]?.id || '',
       order: data.total + 1,
       nameEn: '',
-      nameHi: '',
       nameGu: '',
-      nameMr: '',
       icon: 'BookOpen',
       color: 'blue',
       isPublished: true,
@@ -112,9 +106,7 @@ export function AdminSubjectsPage() {
       standardId: item.standardId,
       order: item.order,
       nameEn: item.nameEn,
-      nameHi: item.nameHi,
       nameGu: item.nameGu,
-      nameMr: item.nameMr,
       icon: item.icon,
       color: item.color,
       isPublished: item.isPublished,
@@ -125,8 +117,8 @@ export function AdminSubjectsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.standardId || !form.nameEn.trim() || !form.nameHi.trim() || !form.nameGu.trim() || !form.nameMr.trim()) {
-      setFormError('Select a standard and fill names in all 4 languages.');
+    if (!form.standardId) {
+      setFormError('Select a standard.');
       return;
     }
     setSaving(true);
@@ -301,9 +293,7 @@ export function AdminSubjectsPage() {
                         <SubjectIconBadge icon={item.icon} color={item.color} size="sm" />
                         <div>
                           <p className="font-extrabold text-[#17181a]">{item.nameEn}</p>
-                          <p className="text-xs text-[#17181a]/65">
-                            {item.nameHi} · {item.nameGu} · {item.nameMr}
-                          </p>
+                          {item.nameGu && <p className="text-xs text-[#17181a]/65">{item.nameGu}</p>}
                         </div>
                       </div>
                     </td>
@@ -392,10 +382,8 @@ export function AdminSubjectsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {(
               [
-                ['nameEn', 'English name *'],
-                ['nameHi', 'Hindi name (हिन्दी) *'],
-                ['nameGu', 'Gujarati name (ગુજરાતી) *'],
-                ['nameMr', 'Marathi name (मराठी) *'],
+                ['nameEn', 'English name (optional)'],
+                ['nameGu', 'Gujarati name (ગુજરાતી, optional)'],
               ] as const
             ).map(([field, label]) => (
               <div key={field} className="space-y-1">

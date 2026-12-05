@@ -138,9 +138,13 @@ router.post('/start', requireStudent, async (req, res, next) => {
     const stats = profile.isGuest ? [] : await repo.listTopicStatsForProfile(profile.id);
     const weakIds = new Set(stats.filter((t) => t.weak).map((t) => t.questionId));
 
-    const weakList = publishedQuestions.filter((q) => weakIds.has(q.id));
-    const restList = shuffle(publishedQuestions.filter((q) => !weakIds.has(q.id)));
-    const selected = [...weakList, ...restList].slice(0, 5);
+    const newestQuestion = publishedQuestions.reduce((newest, question) =>
+      question.createdAt > newest.createdAt ? question : newest
+    );
+    const remainingQuestions = publishedQuestions.filter((question) => question.id !== newestQuestion.id);
+    const weakList = remainingQuestions.filter((question) => weakIds.has(question.id));
+    const restList = shuffle(remainingQuestions.filter((question) => !weakIds.has(question.id)));
+    const selected = [newestQuestion, ...weakList, ...restList].slice(0, 5);
 
     const session = await repo.createQuizSession({
       profileId: profile.id,

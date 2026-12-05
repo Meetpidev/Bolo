@@ -15,7 +15,6 @@ import type {
   TopicStatRecord,
   Verdict,
 } from '../types.ts';
-import { SEED_CHAPTERS, SEED_QUESTIONS, SEED_STANDARDS, SEED_SUBJECTS } from './seedData.ts';
 
 function cuid(): string {
   return 'c' + crypto.randomBytes(12).toString('hex');
@@ -113,7 +112,7 @@ export interface StudentDetailStats {
 
 export interface BoloRepository {
   mode: 'postgres' | 'memory';
-  seedDefaults(): Promise<void>;
+  removeDemoContent(): Promise<void>;
 
   // Admins
   countAdmins(): Promise<number>;
@@ -257,84 +256,33 @@ class MemoryRepository implements BoloRepository {
   private answers: AnswerRecord[] = [];
   private topicStats: TopicStatRecord[] = [];
 
-  async seedDefaults(): Promise<void> {
-    if (this.standards.length > 0) return;
-
-    const stdIdByKey = new Map<string, string>();
-    for (const s of SEED_STANDARDS) {
-      const rec: StandardRecord = {
-        id: cuid(),
-        ...s,
-        createdAt: nowIso(),
-      };
-      this.standards.push(rec);
-      stdIdByKey.set(s.key, rec.id);
-    }
-
-    const subjIdByKey = new Map<string, string>();
-    for (const sub of SEED_SUBJECTS) {
-      const standardId = stdIdByKey.get(sub.standardKey);
-      if (!standardId) continue;
-      const rec: SubjectRecord = {
-        id: cuid(),
-        standardId,
-        order: sub.order,
-        nameEn: sub.nameEn,
-        nameHi: sub.nameHi,
-        nameGu: sub.nameGu,
-        nameMr: sub.nameMr,
-        icon: sub.icon,
-        color: sub.color,
-        isPublished: sub.isPublished,
-      };
-      this.subjects.push(rec);
-      subjIdByKey.set(`${sub.standardKey}:${sub.nameEn}`, rec.id);
-    }
-
-    const chapIdByName = new Map<string, string>();
-    for (const ch of SEED_CHAPTERS) {
-      const subjectId = subjIdByKey.get(`${ch.standardKey}:${ch.subjectNameEn}`);
-      if (!subjectId) continue;
-      const rec: ChapterRecord = {
-        id: cuid(),
-        subjectId,
-        order: ch.order,
-        nameEn: ch.nameEn,
-        nameHi: ch.nameHi,
-        nameGu: ch.nameGu,
-        nameMr: ch.nameMr,
-        descriptionEn: ch.descriptionEn,
-        isPublished: ch.isPublished,
-        requireLesson: false,
-      };
-      this.chapters.push(rec);
-      chapIdByName.set(ch.nameEn, rec.id);
-    }
-
-    for (const q of SEED_QUESTIONS) {
-      const chapterId = chapIdByName.get(q.chapterNameEn);
-      if (!chapterId) continue;
-      const now = nowIso();
-      this.questions.push({
-        id: cuid(),
-        chapterId,
-        order: q.order,
-        topic: q.topic,
-        textEn: q.textEn,
-        textHi: q.textHi,
-        textGu: q.textGu,
-        textMr: q.textMr,
-        modelAnswerEn: q.modelAnswerEn,
-        modelAnswerHi: q.modelAnswerHi,
-        modelAnswerGu: q.modelAnswerGu,
-        modelAnswerMr: q.modelAnswerMr,
-        keyIdeas: q.keyIdeas,
-        difficulty: q.difficulty,
-        isPublished: q.isPublished,
-        createdAt: now,
-        updatedAt: now,
-      });
-    }
+  async removeDemoContent(): Promise<void> {
+    const classEightIds = new Set(this.standards.filter((standard) => standard.key === '8').map((standard) => standard.id));
+    const demoSubjectIds = new Set(
+      this.subjects
+        .filter(
+          (subject) =>
+            classEightIds.has(subject.standardId) && (subject.nameEn === 'Science' || subject.nameEn === 'Maths')
+        )
+        .map((subject) => subject.id)
+    );
+    const demoChapterIds = new Set(
+      this.chapters
+        .filter(
+          (chapter) =>
+            demoSubjectIds.has(chapter.subjectId) &&
+            (chapter.nameEn === 'Plants and Photosynthesis' || chapter.nameEn === 'Fractions')
+        )
+        .map((chapter) => chapter.id)
+    );
+    const demoQuestionIds = new Set(
+      this.questions.filter((question) => demoChapterIds.has(question.chapterId)).map((question) => question.id)
+    );
+    this.chapters = this.chapters.filter((chapter) => !demoChapterIds.has(chapter.id));
+    this.questions = this.questions.filter((question) => !demoQuestionIds.has(question.id));
+    this.sessions = this.sessions.filter((session) => !demoChapterIds.has(session.chapterId));
+    this.answers = this.answers.filter((answer) => !demoQuestionIds.has(answer.questionId));
+    this.topicStats = this.topicStats.filter((stat) => !demoQuestionIds.has(stat.questionId));
   }
 
   async countAdmins(): Promise<number> {
@@ -1157,74 +1105,20 @@ class PgRepository implements BoloRepository {
     }
   }
 
-  async seedDefaults(): Promise<void> {
+  async removeDemoContent(): Promise<void> {
     await this.ensureTables();
-    const { rows } = await this.pool.query('SELECT COUNT(*)::int AS cnt FROM "Standard"');
-    if (rows[0].cnt > 0) return;
-
     await this.withTx(async (client) => {
-      const stdIdByKey = new Map<string, string>();
-      for (const s of SEED_STANDARDS) {
-        const id = cuid();
-        await client.query(
-          `INSERT INTO "Standard" ("id","order","key","nameEn","nameHi","nameGu","nameMr","isPublished")
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-          [id, s.order, s.key, s.nameEn, s.nameHi, s.nameGu, s.nameMr, s.isPublished]
-        );
-        stdIdByKey.set(s.key, id);
-      }
-
-      const subjIdByKey = new Map<string, string>();
-      for (const sub of SEED_SUBJECTS) {
-        const stdId = stdIdByKey.get(sub.standardKey);
-        if (!stdId) continue;
-        const id = cuid();
-        await client.query(
-          `INSERT INTO "Subject" ("id","standardId","order","nameEn","nameHi","nameGu","nameMr","icon","color","isPublished")
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-          [id, stdId, sub.order, sub.nameEn, sub.nameHi, sub.nameGu, sub.nameMr, sub.icon, sub.color, sub.isPublished]
-        );
-        subjIdByKey.set(`${sub.standardKey}:${sub.nameEn}`, id);
-      }
-
-      const chapIdByName = new Map<string, string>();
-      for (const ch of SEED_CHAPTERS) {
-        const subId = subjIdByKey.get(`${ch.standardKey}:${ch.subjectNameEn}`);
-        if (!subId) continue;
-        const id = cuid();
-        await client.query(
-          `INSERT INTO "Chapter" ("id","subjectId","order","nameEn","nameHi","nameGu","nameMr","descriptionEn","isPublished")
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-          [id, subId, ch.order, ch.nameEn, ch.nameHi, ch.nameGu, ch.nameMr, ch.descriptionEn, ch.isPublished]
-        );
-        chapIdByName.set(ch.nameEn, id);
-      }
-
-      for (const q of SEED_QUESTIONS) {
-        const chapId = chapIdByName.get(q.chapterNameEn);
-        if (!chapId) continue;
-        await client.query(
-          `INSERT INTO "Question" ("id","chapterId","order","topic","textEn","textHi","textGu","textMr","modelAnswerEn","modelAnswerHi","modelAnswerGu","modelAnswerMr","keyIdeas","difficulty","isPublished")
-           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
-          [
-            cuid(),
-            chapId,
-            q.order,
-            q.topic,
-            q.textEn,
-            q.textHi,
-            q.textGu,
-            q.textMr,
-            q.modelAnswerEn,
-            q.modelAnswerHi,
-            q.modelAnswerGu,
-            q.modelAnswerMr,
-            q.keyIdeas,
-            q.difficulty,
-            q.isPublished,
-          ]
-        );
-      }
+      await client.query(`
+        DELETE FROM "Chapter" chapter
+        USING "Subject" subject, "Standard" standard
+        WHERE chapter."subjectId" = subject."id"
+          AND subject."standardId" = standard."id"
+          AND standard."key" = '8'
+          AND (
+            (subject."nameEn" = 'Science' AND chapter."nameEn" = 'Plants and Photosynthesis')
+            OR (subject."nameEn" = 'Maths' AND chapter."nameEn" = 'Fractions')
+          )
+      `);
     });
   }
 
@@ -2042,18 +1936,18 @@ export async function getRepository(): Promise<BoloRepository> {
     if (dbUrl && !dbUrl.includes('USER:PASSWORD')) {
       try {
         const pgRepo = new PgRepository(dbUrl);
-        await pgRepo.seedDefaults();
+        await pgRepo.removeDemoContent();
         cachedRepo = pgRepo;
         console.log('[Bolo DB] Connected to PostgreSQL via DATABASE_URL');
         return pgRepo;
       } catch (err) {
-        console.warn('[Bolo DB] PostgreSQL unavailable, using seeded in-memory store:', err instanceof Error ? err.message : err);
+        console.warn('[Bolo DB] PostgreSQL unavailable, using in-memory store:', err instanceof Error ? err.message : err);
       }
     }
     const mem = new MemoryRepository();
-    await mem.seedDefaults();
+    await mem.removeDemoContent();
     cachedRepo = mem;
-    console.log('[Bolo DB] Running with seeded in-memory repository (set DATABASE_URL for Neon PostgreSQL)');
+    console.log('[Bolo DB] Running with in-memory repository (set DATABASE_URL for persistent PostgreSQL storage)');
     return mem;
   })();
 

@@ -4,7 +4,7 @@ import { getRepository } from '../src/db/repository.ts';
 
 async function main() {
   const repo = await getRepository();
-  await repo.seedDefaults();
+  await repo.removeDemoContent();
 
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD?.trim();

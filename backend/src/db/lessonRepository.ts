@@ -97,7 +97,6 @@ export type CreateGlossaryInput = Omit<GlossaryTermRecord, 'id' | 'lessonId'>;
 
 export interface LessonRepository {
   mode: 'postgres' | 'memory';
-  seedDefaultLesson(): Promise<void>;
 
   // Sources
   createSource(data: Omit<LessonSourceRecord, 'id' | 'createdAt'>): Promise<LessonSourceRecord>;
@@ -468,36 +467,6 @@ class MemoryLessonRepository implements LessonRepository {
   private progress: LessonProgressRecord[] = [];
   private events: CardEventRecord[] = [];
   private doubts: DoubtLogRecord[] = [];
-
-  async seedDefaultLesson(): Promise<void> {
-    const coreRepo = await getRepository();
-    const chaptersRes = await coreRepo.listChaptersAdmin({ page: 1, limit: 100 });
-    const photoChapter = chaptersRes.items.find((c) => c.nameEn.toLowerCase().includes('photosynthesis'));
-    if (!photoChapter) return;
-    if (this.lessons.some((l) => l.chapterId === photoChapter.id)) return;
-
-    const source = await this.createSource({
-      chapterId: photoChapter.id,
-      title: 'Plants and Photosynthesis — Textbook Summary',
-      rawText: SEED_PHOTOSYNTHESIS_SOURCE,
-      sourceLanguage: 'en',
-      teacherNotes: 'Focus on leaves, sunlight, water, carbon dioxide, chlorophyll, stomata, and oxygen.',
-      uploadedByAdminId: null,
-    });
-    const readability = computeEnglishReadability(SEED_PHOTOSYNTHESIS_CARDS);
-    const lesson = await this.createLesson({
-      chapterId: photoChapter.id,
-      sourceId: source.id,
-      readingLevel: 'VERY_SIMPLE',
-      checkEveryCards: 1,
-      readabilityAvgWords: readability.avgWordsPerSentence,
-      readabilityLongWordPct: readability.longWordPercent,
-      createdByAdminId: null,
-      status: 'PUBLISHED',
-      publishedAt: nowIso(),
-    });
-    await this.replaceCardsAndGlossary(lesson.id, SEED_PHOTOSYNTHESIS_CARDS, SEED_PHOTOSYNTHESIS_GLOSSARY);
-  }
 
   async createSource(data: Omit<LessonSourceRecord, 'id' | 'createdAt'>): Promise<LessonSourceRecord> {
     const rec: LessonSourceRecord = { id: cuid(), ...data, createdAt: nowIso() };
@@ -1085,42 +1054,6 @@ class PgLessonRepository implements LessonRepository {
       );
       CREATE INDEX IF NOT EXISTS "DoubtLog_lesson_idx" ON "DoubtLog"("lessonId", "createdAt");
     `);
-  }
-
-  async seedDefaultLesson(): Promise<void> {
-    await this.ensureTables();
-    const { rows: chRows } = await this.pool.query(
-      `SELECT "id" FROM "Chapter" WHERE LOWER("nameEn") LIKE '%photosynthesis%' LIMIT 1`
-    );
-    if (!chRows[0]) return;
-    const chapterId = String(chRows[0].id);
-    const { rows: existing } = await this.pool.query(
-      `SELECT COUNT(*)::int AS cnt FROM "Lesson" WHERE "chapterId" = $1`,
-      [chapterId]
-    );
-    if (existing[0].cnt > 0) return;
-
-    const source = await this.createSource({
-      chapterId,
-      title: 'Plants and Photosynthesis — Textbook Summary',
-      rawText: SEED_PHOTOSYNTHESIS_SOURCE,
-      sourceLanguage: 'en',
-      teacherNotes: 'Focus on leaves, sunlight, water, carbon dioxide, chlorophyll, stomata, and oxygen.',
-      uploadedByAdminId: null,
-    });
-    const readability = computeEnglishReadability(SEED_PHOTOSYNTHESIS_CARDS);
-    const lesson = await this.createLesson({
-      chapterId,
-      sourceId: source.id,
-      readingLevel: 'VERY_SIMPLE',
-      checkEveryCards: 1,
-      readabilityAvgWords: readability.avgWordsPerSentence,
-      readabilityLongWordPct: readability.longWordPercent,
-      createdByAdminId: null,
-      status: 'PUBLISHED',
-      publishedAt: nowIso(),
-    });
-    await this.replaceCardsAndGlossary(lesson.id, SEED_PHOTOSYNTHESIS_CARDS, SEED_PHOTOSYNTHESIS_GLOSSARY);
   }
 
   private mapSource(r: Record<string, unknown>): LessonSourceRecord {
@@ -1935,7 +1868,6 @@ export async function getLessonRepository(): Promise<LessonRepository> {
       try {
         const pgRepo = new PgLessonRepository(dbUrl);
         await pgRepo.ensureTables();
-        await pgRepo.seedDefaultLesson();
         cachedLessonRepo = pgRepo;
         return pgRepo;
       } catch (err) {
@@ -1943,7 +1875,6 @@ export async function getLessonRepository(): Promise<LessonRepository> {
       }
     }
     const mem = new MemoryLessonRepository();
-    await mem.seedDefaultLesson();
     cachedLessonRepo = mem;
     return mem;
   })();

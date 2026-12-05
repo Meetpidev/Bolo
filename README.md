@@ -44,7 +44,7 @@ In the Netlify site dashboard, add these environment variables for Functions, th
 - `GEMINI_API_KEY`: optional; enables AI features.
 - `ADMIN_EMAIL` and `ADMIN_PASSWORD`: optional; create the initial super-admin on startup.
 
-The function intentionally returns a configuration error if `DATABASE_URL` or `JWT_SECRET` is missing. Do not copy credentials from a local `.env` file into chat; configure newly rotated credentials directly in Netlify. Run database setup from the repository root with `npx prisma db push --schema=backend/prisma/schema.prisma`; the API seeds default content when it starts.
+The function intentionally returns a configuration error if `DATABASE_URL` or `JWT_SECRET` is missing. Do not copy credentials from a local `.env` file into chat; configure newly rotated credentials directly in Netlify. Run database setup from the repository root with `npx prisma db push --schema=backend/prisma/schema.prisma`. Curriculum must be added from the admin dashboard; the API does not create sample standards, subjects, chapters, questions, or lessons.
 
 Netlify Functions are stateless and have execution limits. The admin lesson-generation jobs use in-memory job state, so long-running lesson generation is not reliable in this serverless deployment; use a persistent Node.js backend for that workflow.
 
@@ -81,7 +81,7 @@ npm run dev
    - Create a free project at [neon.tech](https://neon.tech).
    - Copy the **Pooled connection string** into `DATABASE_URL`.
    - Copy the **Direct connection string** (without `-pooler`) into `DIRECT_URL` (required by Prisma `db push`).
-   - *Preview note:* If `DATABASE_URL` is omitted locally, the server automatically starts with a pre-seeded in-memory store so you can test every student and admin flow immediately.
+   - *Preview note:* If `DATABASE_URL` is omitted locally, the server starts with an empty in-memory store. Changes are temporary and disappear when the server restarts.
 
 ---
 
@@ -116,13 +116,13 @@ Bolo intentionally does **not** use browser Web Speech Recognition:
 
 ---
 
-## 5-Step Demo Script
+## Student Flow Smoke Test
 
-1. **Admin Login & Content Edit**: Open `/admin/login`, sign in, visit **Questions → Class 8 → Science → Plants and Photosynthesis**, click **Generate with AI** (count `2`), edit one draft, and click **Accept & Save**.
-2. **Student Sign-up**: Open `/`, pick **ગુજરાતી** or **हिन्दी**, tap **Start learning → + New learner**, dictate a name, pick an avatar + **Class 8**, and set a 4-digit PIN.
-3. **Standard-Scoped Dashboard**: Notice **Home** shows only Class 8 subjects (**Science** with *Plants and Photosynthesis*, and **Maths** with empty chapter *Fractions* disabled).
-4. **Voice Quiz & Commands**: Start *Plants and Photosynthesis*. Try saying `slower` or `explain`, give a mixed-language answer like `"sunlight, water aur hawa"`, and test an incorrect answer to hear the misconception + spoken hint.
-5. **Summary & Weak Topics**: Finish the quiz to see stars, IST-day streak, playable parent note, WhatsApp share link, and weak topics returning first on Home and in **Admin → Students**.
+1. In Admin, create and publish a standard, subject, chapter, and question.
+2. Sign up a student profile for that standard.
+3. Open the subject and confirm the published chapter appears.
+4. Start the chapter quiz and confirm the published question is asked.
+5. Finish the quiz and confirm the score and progress appear on Home and in **Admin → Students**.
 
 ---
 

@@ -30,7 +30,7 @@ import { ChipInput, Pagination, Select, Switch, TableSkeleton } from '../../comp
 import { Modal } from '../../components/ui/Modal.tsx';
 import { useToast } from '../../components/ui/Toast.tsx';
 
-type LangTab = 'en' | 'hi' | 'gu' | 'mr';
+type LangTab = 'en' | 'gu';
 
 interface QuestionForm {
   topic: string;
@@ -692,11 +692,9 @@ export function AdminQuestionsPage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-bold text-[#17181a]/70">Hindi / Gujarati / Marathi preview</label>
+                    <label className="font-bold text-[#17181a]/70">Gujarati preview</label>
                     <div className="rounded-xl border border-[#17181a]/30 bg-white/80 p-2.5 space-y-1">
-                      <p><strong>HI:</strong> {d.textHi}</p>
                       <p><strong>GU:</strong> {d.textGu}</p>
-                      <p><strong>MR:</strong> {d.textMr}</p>
                     </div>
                   </div>
                   <div className="space-y-1">
@@ -891,12 +889,12 @@ export function AdminQuestionsPage() {
 
       <Pagination page={data.page} totalPages={data.totalPages} total={data.total} onPageChange={setPage} />
 
-      {/* Large Add/Edit Question Modal with 4 Language Tabs + AI Translate */}
+      {/* Large Add/Edit Question Modal with English and Gujarati tabs */}
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? 'Edit question' : 'Add question'}
-        subtitle="Enter question text and spoken model answer across all 4 languages."
+        subtitle="Enter question text and spoken model answers in English and Gujarati."
         maxWidth="lg"
         footer={
           <>
@@ -966,26 +964,20 @@ export function AdminQuestionsPage() {
             placeholder="Type idea like 'sunlight' and press Enter..."
           />
 
-          {/* 4-Language Tabs */}
+          {/* Language tabs */}
           <div className="space-y-3">
             <div className="flex flex-wrap gap-2">
               {(
                 [
                   ['en', 'English *'],
-                  ['hi', 'हिन्दी'],
                   ['gu', 'ગુજરાતી'],
-                  ['mr', 'मराठी'],
                 ] as Array<[LangTab, string]>
               ).map(([code, label]) => {
                 const active = langTab === code;
                 const filled =
                   code === 'en'
                     ? Boolean(form.textEn.trim() && form.modelAnswerEn.trim())
-                    : code === 'hi'
-                      ? Boolean(form.textHi.trim() && form.modelAnswerHi.trim())
-                      : code === 'gu'
-                        ? Boolean(form.textGu.trim() && form.modelAnswerGu.trim())
-                        : Boolean(form.textMr.trim() && form.modelAnswerMr.trim());
+                    : Boolean(form.textGu.trim() && form.modelAnswerGu.trim());
                 return (
                   <button
                     key={code}
@@ -1029,38 +1021,11 @@ export function AdminQuestionsPage() {
               </div>
             )}
 
-            {langTab === 'hi' && (
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-extrabold uppercase tracking-widest text-[#0b3fd9]">
-                    Question (हिन्दी)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.textHi}
-                    onChange={(e) => setForm({ ...form, textHi: e.target.value })}
-                    className="w-full rounded-2xl border-[1.5px] border-[#17181a] bg-white p-3.5 text-base font-semibold"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-extrabold uppercase tracking-widest text-[#0b3fd9]">
-                    Model answer (हिन्दी)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.modelAnswerHi}
-                    onChange={(e) => setForm({ ...form, modelAnswerHi: e.target.value })}
-                    className="w-full rounded-2xl border-[1.5px] border-[#17181a] bg-white p-3.5 text-base font-semibold"
-                  />
-                </div>
-              </div>
-            )}
-
             {langTab === 'gu' && (
               <div className="space-y-3">
                 <div className="space-y-1">
                   <label className="text-xs font-extrabold uppercase tracking-widest text-[#0b3fd9]">
-                    Question (ગુજરાતી)
+                    Question (ગુજરાતી, optional)
                   </label>
                   <textarea
                     rows={2}
@@ -1071,7 +1036,7 @@ export function AdminQuestionsPage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-extrabold uppercase tracking-widest text-[#0b3fd9]">
-                    Model answer (ગુજરાતી)
+                    Model answer (ગુજરાતી, optional)
                   </label>
                   <textarea
                     rows={2}
@@ -1083,32 +1048,6 @@ export function AdminQuestionsPage() {
               </div>
             )}
 
-            {langTab === 'mr' && (
-              <div className="space-y-3">
-                <div className="space-y-1">
-                  <label className="text-xs font-extrabold uppercase tracking-widest text-[#0b3fd9]">
-                    Question (मराठी)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.textMr}
-                    onChange={(e) => setForm({ ...form, textMr: e.target.value })}
-                    className="w-full rounded-2xl border-[1.5px] border-[#17181a] bg-white p-3.5 text-base font-semibold"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-extrabold uppercase tracking-widest text-[#0b3fd9]">
-                    Model answer (मराठी)
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={form.modelAnswerMr}
-                    onChange={(e) => setForm({ ...form, modelAnswerMr: e.target.value })}
-                    className="w-full rounded-2xl border-[1.5px] border-[#17181a] bg-white p-3.5 text-base font-semibold"
-                  />
-                </div>
-              </div>
-            )}
           </div>
 
           <Switch
@@ -1124,7 +1063,7 @@ export function AdminQuestionsPage() {
         open={genModalOpen}
         onClose={() => setGenModalOpen(false)}
         title="Generate questions with AI"
-        subtitle="Gemini will draft new questions in all 4 languages. Nothing is saved until you accept each card."
+        subtitle="Gemini will draft new questions in English and Gujarati. Nothing is saved until you accept each card."
         maxWidth="sm"
         footer={
           <>

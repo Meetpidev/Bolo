@@ -4,7 +4,6 @@ import cors from 'cors';
 import rateLimit from 'express-rate-limit';
 import bcrypt from 'bcryptjs';
 import { getRepository } from './db/repository.ts';
-import { getLessonRepository } from './db/lessonRepository.ts';
 import studentAuthRoutes from './routes/studentAuth.ts';
 import studentContentRoutes from './routes/studentContent.ts';
 import studentQuizRoutes from './routes/studentQuiz.ts';
@@ -18,9 +17,7 @@ import { isGeminiConfigured } from './services/gemini.ts';
 
 export async function bootstrapDatabaseAndAdmin(): Promise<void> {
   const repo = await getRepository();
-  await repo.seedDefaults();
-  const lessonRepo = await getLessonRepository();
-  await lessonRepo.seedDefaultLesson();
+  await repo.removeDemoContent();
 
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD?.trim();

@@ -14,9 +14,7 @@ interface StandardFormState {
   key: string;
   order: number;
   nameEn: string;
-  nameHi: string;
   nameGu: string;
-  nameMr: string;
   isPublished: boolean;
 }
 
@@ -24,9 +22,7 @@ const EMPTY_FORM: StandardFormState = {
   key: '',
   order: 1,
   nameEn: '',
-  nameHi: '',
   nameGu: '',
-  nameMr: '',
   isPublished: true,
 };
 
@@ -88,9 +84,7 @@ export function AdminStandardsPage() {
       key: item.key,
       order: item.order,
       nameEn: item.nameEn,
-      nameHi: item.nameHi,
       nameGu: item.nameGu,
-      nameMr: item.nameMr,
       isPublished: item.isPublished,
     });
     setFormError('');
@@ -99,8 +93,8 @@ export function AdminStandardsPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.key.trim() || !form.nameEn.trim() || !form.nameHi.trim() || !form.nameGu.trim() || !form.nameMr.trim()) {
-      setFormError('Please fill the key and names in all 4 languages.');
+    if (!form.key.trim()) {
+      setFormError('Please fill the key.');
       return;
     }
     setSaving(true);
@@ -224,7 +218,7 @@ export function AdminStandardsPage() {
                 <tr className="text-xs font-extrabold uppercase tracking-wider text-[#17181a]/75">
                   <th className="py-3.5 px-4">Order</th>
                   <th className="py-3.5 px-4">Key</th>
-                  <th className="py-3.5 px-4">Names (EN / HI / GU / MR)</th>
+                  <th className="py-3.5 px-4">Names (EN / GU)</th>
                   <th className="py-3.5 px-4 text-right">Subjects</th>
                   <th className="py-3.5 px-4">Published</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
@@ -259,9 +253,7 @@ export function AdminStandardsPage() {
                     <td className="py-3.5 px-4 font-mono text-xs font-bold">{item.key}</td>
                     <td className="py-3.5 px-4">
                       <p className="font-extrabold text-[#17181a]">{item.nameEn}</p>
-                      <p className="text-xs text-[#17181a]/65">
-                        {item.nameHi} · {item.nameGu} · {item.nameMr}
-                      </p>
+                      {item.nameGu && <p className="text-xs text-[#17181a]/65">{item.nameGu}</p>}
                     </td>
                     <td className="py-3.5 px-4 text-right font-bold tabular-nums">{item.subjectCount ?? 0}</td>
                     <td className="py-3.5 px-4">
@@ -306,7 +298,7 @@ export function AdminStandardsPage() {
         open={modalOpen}
         onClose={() => setModalOpen(false)}
         title={editing ? 'Edit standard' : 'Add standard'}
-        subtitle="Enter the standard name in all 4 languages."
+        subtitle="English and Gujarati names are optional."
         footer={
           <>
             <Button variant="outline" size="admin" onClick={() => setModalOpen(false)} disabled={saving}>
@@ -349,10 +341,8 @@ export function AdminStandardsPage() {
 
           {(
             [
-              ['nameEn', 'English name *', 'Class 8'],
-              ['nameHi', 'Hindi name (हिन्दी) *', 'कक्षा 8'],
-              ['nameGu', 'Gujarati name (ગુજરાતી) *', 'ધોરણ 8'],
-              ['nameMr', 'Marathi name (मराठी) *', 'इयत्ता 8'],
+              ['nameEn', 'English name (optional)', 'Class 8'],
+              ['nameGu', 'Gujarati name (ગુજરાતી, optional)', 'ધોરણ 8'],
             ] as const
           ).map(([field, label, ph]) => (
             <div key={field} className="space-y-1">

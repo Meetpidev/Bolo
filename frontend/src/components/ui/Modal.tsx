@@ -20,6 +20,8 @@ const WIDTH_MAP = {
 
 export function Modal({ open, onClose, title, subtitle, maxWidth = 'md', children, footer }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -41,7 +43,7 @@ export function Modal({ open, onClose, title, subtitle, maxWidth = 'md', childre
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === 'Tab') {
@@ -64,7 +66,7 @@ export function Modal({ open, onClose, title, subtitle, maxWidth = 'md', childre
       document.removeEventListener('keydown', onKeyDown);
       prevActive?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
